@@ -1,0 +1,7 @@
+/target/
+/.venv/
+*.log
+.DS_Store
+CornerPet.app/
+dist/
+
