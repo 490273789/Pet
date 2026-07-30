@@ -72,16 +72,16 @@ python3 tools/generate_sprites.py
 cargo install cargo-packager --locked
 ```
 
-### 一条命令同时生成 macOS 和 Windows 安装包
+### 一条命令通过 GitHub Actions 生成双平台安装包
 
-在 macOS 上首次使用时安装交叉编译及 NSIS 工具：
+首次使用时安装并登录 GitHub CLI：
 
 ```bash
-cargo install --locked cargo-xwin
-brew install makensis
+brew install gh
+gh auth login
 ```
 
-之后只需执行：
+提交本地改动后，只需执行：
 
 ```bash
 ./scripts/build-all.sh
@@ -92,8 +92,9 @@ brew install makensis
 - `installers/Corner-Pet-macOS.dmg`
 - `installers/Corner-Pet-Windows.exe`
 
-脚本在 macOS 上原生构建 Universal DMG，并通过 `cargo-xwin` 交叉编译 Windows
-MSVC x64 程序，再使用 `makensis` 生成 NSIS 安装器。
+脚本会推送当前分支、触发 GitHub Actions、等待 macOS 与 Windows Job 完成，
+然后下载合并后的 `corner-pet-installers` artifact。工作区存在未提交改动时脚本会
+停止，避免 CI 打包到旧代码。
 
 ### 分平台打包
 

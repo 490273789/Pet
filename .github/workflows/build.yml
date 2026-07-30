@@ -1,4 +1,5 @@
 name: Build installers
+run-name: "Build installers · ${{ github.ref_name }} · #${{ github.run_number }}"
 
 on:
   workflow_dispatch:
@@ -18,12 +19,15 @@ jobs:
         run: cargo install cargo-packager --locked
       - name: Build universal app and DMG
         run: ./scripts/build-macos.sh
+      - name: Prepare macOS installer
+        run: |
+          mkdir -p installers
+          cp dist/*_universal.dmg installers/Corner-Pet-macOS.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: corner-pet-macos
-          path: |
-            dist/*.app
-            dist/*.dmg
+          path: installers/Corner-Pet-macOS.dmg
+          if-no-files-found: error
 
   windows:
     runs-on: windows-2025
@@ -37,8 +41,38 @@ jobs:
       - name: Build NSIS installer
         shell: pwsh
         run: ./scripts/build-windows.ps1
+      - name: Prepare Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "installers" | Out-Null
+          $installer = Get-ChildItem "dist" -Filter "*.exe" | Select-Object -First 1
+          if ($null -eq $installer) {
+            throw "Windows installer was not generated"
+          }
+          Copy-Item $installer.FullName "installers/Corner-Pet-Windows.exe" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: corner-pet-windows
-          path: dist/*.exe
+          path: installers/Corner-Pet-Windows.exe
+          if-no-files-found: error
 
+  installers:
+    name: Collect installers
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: corner-pet-*
+          path: installers
+          merge-multiple: true
+      - name: Verify installer pair
+        run: |
+          test -f installers/Corner-Pet-macOS.dmg
+          test -f installers/Corner-Pet-Windows.exe
+          test "$(find installers -maxdepth 1 -type f | wc -l)" -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corner-pet-installers
+          path: installers/*
+          if-no-files-found: error
